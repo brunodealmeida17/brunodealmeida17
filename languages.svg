@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="395" height="186" viewBox="0 0 395 186">
+<rect x="1" y="1" width="393" height="184" rx="13" fill="#0d151f" stroke="#344459"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#e6edf3" font-size="14">
+<text x="22" y="32" font-size="18" font-weight="bold" fill="#66dfc4">Top languages</text>
+<text x="22" y="54" fill="#a5b6ca" font-size="12">Public repositories by primary language · No forks</text>
+<text x="22" y="87">Python</text><rect x="147" y="78" width="170" height="7" rx="3" fill="#223347"/><rect x="147" y="78" width="170" height="7" rx="3" fill="#56d7bb"/><text x="372" y="87" text-anchor="end" font-weight="bold">11</text>
+<text x="22" y="113">JavaScript</text><rect x="147" y="104" width="170" height="7" rx="3" fill="#223347"/><rect x="147" y="104" width="46.36363636363637" height="7" rx="3" fill="#60a5fa"/><text x="372" y="113" text-anchor="end" font-weight="bold">3</text>
+<text x="22" y="139">Dart</text><rect x="147" y="130" width="170" height="7" rx="3" fill="#223347"/><rect x="147" y="130" width="30.90909090909091" height="7" rx="3" fill="#b598ef"/><text x="372" y="139" text-anchor="end" font-weight="bold">2</text>
+<text x="22" y="165">CSS</text><rect x="147" y="156" width="170" height="7" rx="3" fill="#223347"/><rect x="147" y="156" width="15.454545454545455" height="7" rx="3" fill="#efb464"/><text x="372" y="165" text-anchor="end" font-weight="bold">1</text>
+</g></svg>
