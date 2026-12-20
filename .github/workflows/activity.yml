@@ -1,0 +1,86 @@
+name: Profile activity
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * *'
+permissions:
+  contents: write
+jobs:
+  update:
+    if: github.repository == 'brunodealmeida17/brunodealmeida17' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read contribution totals
+        env:
+          PROFILE_TOKEN: ${{ secrets.PROFILE_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs'
+          
+          const token = process.env.PROFILE_TOKEN
+          if (!token) throw Error('Configure PROFILE_TOKEN in Actions secrets.')
+          const to = new Date()
+          const from = new Date(to.getTime() - 365 * 86400000)
+          const query = `query($from: DateTime!, $to: DateTime!) {
+            viewer {
+              login
+              repositories(first:100, privacy:PUBLIC, isFork:false, ownerAffiliations:[OWNER]) { nodes { primaryLanguage { name } } pageInfo { hasNextPage } }
+              contributionsCollection(from: $from, to: $to) {
+                totalCommitContributions
+                totalPullRequestContributions
+                totalPullRequestReviewContributions
+              }
+            }
+          }`
+          const response = await fetch('https://api.github.com/graphql', {
+            method: 'POST',
+            headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+            body: JSON.stringify({query, variables: {from, to}})
+          })
+          if (!response.ok) throw Error('GitHub HTTP ' + response.status)
+          const result = await response.json()
+          const user = result.data?.viewer
+          if (result.errors?.length || user?.login !== 'brunodealmeida17')
+            throw Error('Check token owner and GraphQL permissions.')
+          const c = user.contributionsCollection
+          const values = [c.totalCommitContributions, c.totalPullRequestContributions, c.totalPullRequestReviewContributions]
+          if (!values.every(n => Number.isSafeInteger(n) && n >= 0)) throw Error('Invalid counts')
+          const md = readFileSync('README.md', 'utf8')
+          const block = /<!-- activity:start -->[\s\S]*?<!-- activity:end -->/g
+          if (md.match(block)?.length !== 1) throw Error('Check activity markers')
+          const card = (title, subtitle, rows) => `<svg xmlns="http://www.w3.org/2000/svg" width="395" height="186" viewBox="0 0 395 186">
+          <rect x="1" y="1" width="393" height="184" rx="13" fill="#0d151f" stroke="#344459"/>
+          <g font-family="Segoe UI,Arial,sans-serif" fill="#e6edf3" font-size="14">
+          <text x="22" y="32" font-size="18" font-weight="bold" fill="#66dfc4">${title}</text>
+          <text x="22" y="54" fill="#a5b6ca" font-size="12">${subtitle}</text>
+          ${rows.map(([label,n],i)=>{
+           const y=87+i*(rows.length===3?35:26)
+           const w=170*n/Math.max(1,...rows.map(r=>r[1]))
+           return `<text x="22" y="${y}">${label}</text><rect x="147" y="${y-9}" width="170" height="7" rx="3" fill="#223347"/><rect x="147" y="${y-9}" width="${w}" height="7" rx="3" fill="${['#56d7bb','#60a5fa','#b598ef','#efb464'][i]}"/><text x="372" y="${y}" text-anchor="end" font-weight="bold">${n}</text>`
+          }).join('\n')}
+          </g></svg>\n`
+          const repos=user.repositories
+          if(repos.pageInfo.hasNextPage) throw Error('Add pagination for more than 100 repositories')
+          const counts=new Map()
+          for(const {primaryLanguage:l} of repos.nodes){
+           if(l && /^[a-zA-Z0-9 +.#-]{1,16}$/.test(l.name)) counts.set(l.name,(counts.get(l.name)||0)+1)
+          }
+          const languages=[...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,4)
+          if(!languages.length) throw Error('No languages')
+          writeFileSync('languages.svg',card('Top languages','Public repositories by primary language · No forks',languages))
+          writeFileSync('activity.svg',card('Contributions','365 days ending '+to.toISOString().slice(0,10)+' UTC',['Commits','Pull requests','Code reviews'].map((name,i)=>[name,values[i]])))
+          writeFileSync('README.md',md.replace(block,`<!-- activity:start -->
+            <img width="395" src="./activity.svg" alt="${values[0]} commits, ${values[1]} pull requests and ${values[2]} reviews in 365 days">
+          <!-- activity:end -->`))
+          NODE
+      - name: Save changed totals
+        run: |
+          git add README.md activity.svg languages.svg
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh profile activity"
+          git push
+
+
